@@ -1,5 +1,5 @@
-// Usuarios de la biblioteca (API REST, RTK Query) con cuántos libros tienen prestados y cuántos
-// atrasados. La búsqueda y el filtro viven en Redux: se conservan al abrir un usuario y volver.
+// Usuarios de la biblioteca (API REST, RTK Query) junto con los libros que tienen hoy en préstamo,
+// la fecha en que deben devolverlos y cuántos están atrasados. La búsqueda y el filtro viven en Redux: se conservan al abrir un usuario y volver.
 import { useId } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link } from 'react-router';
@@ -12,31 +12,47 @@ import { useUsuariosQuery } from '../api/biblioteca.js';
 import { errorRest } from '../api/errores.js';
 import { useTituloPagina } from '../hooks/useTituloPagina.js';
 import { buscar, cambiarFiltro, limpiarFiltros, seleccionarFiltrosUsuarios } from '../store/usuariosSlice.js';
-import { FILTROS_USUARIOS, contar, contarPorFiltro, usuariosVisibles } from '../utilidades/biblioteca.js';
+import { FILTROS_USUARIOS, contar, contarPorFiltro, formatoFecha, usuariosVisibles } from '../utilidades/biblioteca.js';
 import { ENLACE_SIMPLE, LINEA_ESTADO } from '../utilidades/estilos.js';
+
+function LibrosPrestados({ libros }) {
+    if (libros.length === 0) return <span className="text-suave">Sin libros prestados</span>;
+    return (
+        <ul className="space-y-1" aria-label="Libros prestados">
+            {libros.map((libro) => (
+                <li key={libro.id}>
+                    <Link to={'/libros/' + libro.id} className={ENLACE_SIMPLE}>{libro.titulo}</Link>
+                    <span className={'block text-xs ' + (libro.atrasado ? 'font-medium text-atraso' : 'text-suave')}>
+                        {libro.atrasado ? 'Atrasado: debía devolverlo el ' : 'Devuelve el '}{formatoFecha(libro.fechaDevolucion)}
+                    </span>
+                </li>
+            ))}
+        </ul>
+    );
+}
 
 function TablaUsuarios({ usuarios }) {
     return (
         <div className="overflow-x-auto rounded-lg border border-borde bg-blanco">
-            <table className="w-full min-w-[34rem] text-left text-sm">
+            <table className="w-full min-w-[40rem] text-left text-sm">
                 <caption className="sr-only">Usuarios de la biblioteca</caption>
                 <thead className="bg-lienzo text-suave">
                     <tr>
                         <th scope="col" className="px-4 py-2 font-medium">Usuario</th>
                         <th scope="col" className="px-4 py-2 font-medium">Tipo</th>
-                        <th scope="col" className="px-4 py-2 text-right font-medium">Libros prestados</th>
+                        <th scope="col" className="px-4 py-2 font-medium">Libros prestados hoy</th>
                         <th scope="col" className="px-4 py-2 font-medium">Atrasos</th>
                     </tr>
                 </thead>
                 <tbody>
                     {usuarios.map((usuario) => (
-                        <tr key={usuario.id} className="border-t border-borde">
+                        <tr key={usuario.id} className="border-t border-borde align-top">
                             <td className="px-4 py-2.5">
                                 <Link to={'/usuarios/' + usuario.id} className={ENLACE_SIMPLE + ' font-medium'}>{usuario.nombre}</Link>
                                 <span className="block text-suave">{usuario.correo}</span>
                             </td>
                             <td className="px-4 py-2.5">{usuario.tipo}</td>
-                            <td className="px-4 py-2.5 text-right tabular-nums">{usuario.prestamosActivos}</td>
+                            <td className="px-4 py-2.5"><LibrosPrestados libros={usuario.librosPrestados} /></td>
                             <td className="px-4 py-2.5">
                                 {usuario.atrasados > 0 ? <Etiqueta tono="atraso">{contar(usuario.atrasados, 'atrasado', 'atrasados')}</Etiqueta> : <span className="text-suave">—</span>}
                             </td>

@@ -5,7 +5,8 @@
 //   GET /api/libros?genero=:id&limite=10   → 200 { genero, total, libros: [... con sus copias] }
 //                                            400 sin género · 404 si el género no existe
 //   GET /api/libros/:id                    → 200 ficha del libro con sus copias · 404 si no existe
-//   GET /api/usuarios                      → 200 [{ id, nombre, correo, tipo, prestamosActivos, atrasados }]
+//   GET /api/usuarios                      → 200 [{ id, nombre, correo, tipo, prestamosActivos, atrasados,
+//                                                    librosPrestados: [{ id, titulo, fechaDevolucion, atrasado }] }]
 //
 // GraphQL (préstamos y relaciones), en una sola dirección:
 //   POST /graphql → PrestatariosDelGenero, PrestamosDelLibro, UsuarioConPrestamos (mocks/esquema.js)
@@ -57,6 +58,13 @@ export const handlers = [
                 ...usuario,
                 prestamosActivos: activos.length,
                 atrasados: activos.filter((prestamo) => estadoPrestamo(prestamo) === 'ATRASADO').length,
+                // Los libros que el usuario tiene hoy, para mostrarlos en el listado.
+                librosPrestados: activos.map((prestamo) => ({
+                    id: prestamo.libroId,
+                    titulo: LIBROS.find((libro) => libro.id === prestamo.libroId).titulo,
+                    fechaDevolucion: prestamo.fechaDevolucion,
+                    atrasado: estadoPrestamo(prestamo) === 'ATRASADO',
+                })),
             };
         }));
     }),

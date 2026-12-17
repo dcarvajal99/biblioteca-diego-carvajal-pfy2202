@@ -12,7 +12,7 @@ describe('Navegación', () => {
         cy.contains('Mostrando 10 de 12 libros de Novela');
     });
 
-    it('X9 una dirección que no existe ofrece volver; en un teléfono el catálogo se ve en una columna', () => {
+    it('X9 una dirección que no existe ofrece volver; en un teléfono el catálogo y los usuarios caben sin desborde', () => {
         cy.visitar('usuarios');
         cy.contains('12 usuarios');
         cy.visitar('prestamos', { noExiste: true });
@@ -25,5 +25,10 @@ describe('Navegación', () => {
         cy.get('article').first().invoke('outerWidth').should('be.greaterThan', 330);
         cy.document().its('documentElement.scrollWidth').should('be.lte', 390);
         cy.screenshot('07-telefono', { capture: 'viewport' });
+
+        // El listado de usuarios también cabe: la tabla se desplaza dentro de su marco, no la página.
+        cy.get('nav[aria-label="Menú principal"]').contains('a', 'Usuarios').click();
+        cy.contains('12 usuarios');
+        cy.document().its('documentElement.scrollWidth').should('be.lte', 390);
     });
 });

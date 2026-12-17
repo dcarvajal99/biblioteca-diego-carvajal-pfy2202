@@ -11,8 +11,8 @@ las copias disponibles se volvió difícil. Este sistema muestra esa informació
 - **Catálogo por género:** filtra los libros por género literario y muestra **como mucho 10 libros
   por género**. Cada libro indica título, autor e ISBN, sus **copias prestadas y disponibles** y
   **qué usuarios tienen hoy las copias prestadas** (con la fecha en que deben devolverlas).
-- **Usuarios y sus préstamos:** lista a los usuarios con cuántos libros tienen prestados y cuántos
-  atrasados. La ficha de cada usuario muestra su nombre y cada libro que pidió (título, autor, ISBN)
+- **Usuarios y sus préstamos:** lista a los usuarios junto con los libros que tienen hoy en
+  préstamo, la fecha en que deben devolverlos y cuántos están atrasados. La ficha de cada usuario muestra su nombre y cada libro que pidió (título, autor, ISBN)
   con las **fechas de préstamo y devolución** y el estado del préstamo.
 - **Ficha de cada libro:** sus datos, quién lo tiene hoy y sus préstamos anteriores.
 
@@ -24,10 +24,10 @@ consume por **REST y GraphQL**.
 
 | Herramienta | Comando | Resultado |
 |---|---|---|
-| Jest + React Testing Library + MSW | `npm run test:cobertura` | **86 pruebas** en 11 archivos, todas pasan |
-| Cobertura unitaria (pedido: más de 70%) | `npm run test:cobertura` | **99,74%** sentencias · **98,78%** funciones · **99,67%** líneas · **98,29%** ramas |
+| Jest + React Testing Library + MSW | `npm run test:cobertura` | **88 pruebas** en 11 archivos, todas pasan |
+| Cobertura unitaria (pedido: más de 70%) | `npm run test:cobertura` | **99,74%** sentencias · **98,80%** funciones · **99,68%** líneas · **98,34%** ramas |
 | Cypress | `npm run test:e2e` | **9 pruebas E2E** en 4 archivos, todas pasan |
-| Cobertura E2E (pedido: más de 50%) | `npm run test:e2e` | **90,61%** sentencias · **91,07%** funciones · **93,07%** líneas · **72,82%** ramas |
+| Cobertura E2E (pedido: más de 50%) | `npm run test:e2e` | **90,41%** sentencias · **91,22%** funciones · **93,06%** líneas · **72,35%** ramas |
 | ESLint | `npm run lint` | Sin errores ni advertencias |
 
 Los mínimos quedan como umbrales: `jest.config.js` exige 90% en las pruebas unitarias y `.nycrc.json`
@@ -44,7 +44,7 @@ exige 50% en las E2E. Si la cobertura baja, el comando falla.
 | API GraphQL | **Apollo Client 4** |
 | Backend mock | **Mock Service Worker (MSW) 2**: handlers REST y un esquema GraphQL real (`graphql`) |
 | Pruebas unitarias | **Jest 30** + **React Testing Library** + `user-event`, con MSW en Node |
-| Pruebas E2E | **Cypress 15**, con cobertura medida por istanbul (`vite-plugin-istanbul`, `@cypress/code-coverage`, `nyc`) |
+| Pruebas E2E | **Cypress 15**, con cobertura medida por istanbul (`istanbul-lib-instrument`, `@cypress/code-coverage`, `nyc`) |
 | Calidad | **ESLint 10** (React, hooks, Jest, Testing Library y Cypress) |
 
 ## Cómo ejecutarlo
@@ -114,7 +114,7 @@ Atrás lo recupere. Las páginas leen el estado con `useSelector` y lo cambian c
 | REST | `GET /api/generos` | Géneros con cuántos libros tiene cada uno |
 | REST | `GET /api/libros?genero=:id&limite=10` | Como mucho 10 libros del género, con sus copias; 400 sin género, 404 si no existe |
 | REST | `GET /api/libros/:id` | Ficha del libro con sus copias; 404 si no existe |
-| REST | `GET /api/usuarios` | Usuarios con sus préstamos vigentes y atrasados |
+| REST | `GET /api/usuarios` | Usuarios con los libros que tienen prestados (título y devolución) y sus atrasos |
 | GraphQL | `librosDelGenero(genero, limite)` | Libros con sus préstamos activos y cada usuario |
 | GraphQL | `libro(id)` | Libro con todos sus préstamos |
 | GraphQL | `usuario(id)` | Usuario con cada préstamo y cada libro (título, autor, ISBN) |
@@ -138,8 +138,8 @@ esa fecha aparece como **atrasado**. Así la aplicación y las pruebas muestran 
 
 ## Pruebas E2E (Cypress) y su cobertura
 
-`npm run test:e2e` compila el sitio en modo `e2e` (con el código de `src/` instrumentado por
-istanbul), lo sirve con `vite preview` en el puerto 4186 y corre Cypress. `@cypress/code-coverage`
+`npm run test:e2e` compila el sitio en modo `e2e` (un plugin de `vite.config.js` instrumenta con
+istanbul el código fuente de `src/`, antes de transformar el JSX), lo sirve con `vite preview` en el puerto 4186 y corre Cypress. `@cypress/code-coverage`
 junta lo que recorrió cada prueba y `nyc` arma el informe en `cobertura-e2e/` y comprueba el mínimo.
 
 | Caso | Flujo |
@@ -148,11 +148,11 @@ junta lo que recorrió cada prueba y `nyc` arma el informe en `cobertura-e2e/` y
 | X2 | Ordenar por disponibles y ver solo los libros con copias disponibles |
 | X3 | Abrir un libro: ficha, préstamos vigentes e historial; paso a un usuario |
 | X4 | Libro inexistente: aviso sin «Reintentar» y vuelta al catálogo |
-| X5 | Usuarios con atrasos y ficha con libros, ISBN, fechas y estado |
+| X5 | Usuarios con atrasos y sus libros prestados; ficha con libros, ISBN, fechas y estado |
 | X6 | Búsqueda sin tildes que se conserva (Redux) al volver de la ficha |
 | X7 | Usuario inexistente: aviso y vuelta al listado |
 | X8 | Menú entre catálogo y usuarios; recarga de una ruta interna |
-| X9 | Dirección inexistente y catálogo en un teléfono, sin desborde |
+| X9 | Dirección inexistente; catálogo y usuarios en un teléfono, sin desborde |
 
 ## Estructura
 
@@ -167,7 +167,7 @@ src/
 ├── rutas/        Árbol de rutas y páginas publicadas
 ├── store/        Store de Redux y slices de filtros
 └── utilidades/   Orden, filtros, formato y clases de Tailwind
-pruebas/          86 pruebas de Jest, servidor MSW, ayudantes y matriz de casos
+pruebas/          88 pruebas de Jest, servidor MSW, ayudantes y matriz de casos
 cypress/          9 pruebas E2E y comandos propios
 capturas/         Evidencia: informes de cobertura y capturas de Cypress
 ```
@@ -180,7 +180,7 @@ capturas/         Evidencia: informes de cobertura y capturas de Cypress
 | `capturas/02-catalogo.png` | Catálogo: 10 de 12 libros de Novela, con copias y prestatarios |
 | `capturas/03-filtro-disponibles.png` | Orden por disponibles y solo libros con copias disponibles |
 | `capturas/04-libro.png` | Ficha de un libro con sus préstamos |
-| `capturas/05-usuarios-atrasos.png` | Usuarios con atrasos |
+| `capturas/05-usuarios-atrasos.png` | Usuarios con atrasos y los libros que tienen prestados |
 | `capturas/06-usuario.png` | Ficha de un usuario: libros, ISBN, fechas y estado |
 | `capturas/07-telefono.png` | Catálogo en un teléfono |
 | `capturas/08-libro-inexistente.png` | Libro inexistente |

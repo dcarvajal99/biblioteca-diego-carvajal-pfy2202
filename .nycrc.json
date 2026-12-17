@@ -1,10 +1,24 @@
 {
   "all": true,
-  "include": ["src/**/*.js", "src/**/*.jsx"],
-  "exclude": ["src/mocks/**"],
-  "extension": [".js", ".jsx"],
+  "include": [
+    "src/**/*.js",
+    "src/**/*.jsx"
+  ],
+  "exclude": [
+    "src/mocks/**",
+    "src/rutas/paginasPublicadas.js"
+  ],
+  "extension": [
+    ".js",
+    ".jsx"
+  ],
   "report-dir": "cobertura-e2e",
-  "reporter": ["text", "text-summary", "html", "json-summary"],
+  "reporter": [
+    "text",
+    "text-summary",
+    "html",
+    "json-summary"
+  ],
   "check-coverage": true,
   "statements": 50,
   "branches": 50,

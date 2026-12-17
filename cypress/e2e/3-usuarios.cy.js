@@ -6,6 +6,10 @@ describe('Usuarios y sus préstamos', () => {
         cy.contains('12 usuarios');
         cy.contains('button', 'Con atrasos').click();
         cy.get('tbody tr').should('have.length', 4);
+        cy.contains('tr', 'Agustín Reyes').within(() => {
+            cy.contains('a', 'Rayuela');
+            cy.contains('Atrasado: debía devolverlo el 6 dic 2026');
+        });
         cy.screenshot('05-usuarios-atrasos', { capture: 'viewport' });
 
         cy.contains('a', 'Agustín Reyes').click();

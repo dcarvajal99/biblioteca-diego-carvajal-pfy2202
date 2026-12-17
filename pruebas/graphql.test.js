@@ -50,7 +50,17 @@ describe('API GraphQL de préstamos', () => {
         expect(errors[0].message).toMatch(/editorial/);
     });
 
-    test('G7 las consultas de la aplicación son válidas y Apollo las resuelve', async () => {
+    test('G7 REST y GraphQL entregan las mismas copias de cada libro (los dos leen los mismos datos)', async () => {
+        const generos = await (await fetch(url('api/generos'))).json();
+        for (const genero of generos) {
+            const rest = await (await fetch(url('api/libros?genero=' + genero.id))).json();
+            const { data } = await consultar(`{ librosDelGenero(genero: "${genero.id}") { id copias { total prestadas disponibles } prestamosActivos { id } } }`);
+            expect(data.librosDelGenero.map((libro) => [libro.id, libro.copias])).toEqual(rest.libros.map((libro) => [libro.id, libro.copias]));
+            data.librosDelGenero.forEach((libro) => expect(libro.prestamosActivos).toHaveLength(libro.copias.prestadas));
+        }
+    });
+
+    test('G8 las consultas de la aplicación son válidas y Apollo las resuelve', async () => {
         const cliente = crearClienteGraphQL();
         const genero = await cliente.query({ query: PRESTATARIOS_DEL_GENERO, variables: { genero: 'fantasia' } });
         expect(genero.data.librosDelGenero).toHaveLength(5);

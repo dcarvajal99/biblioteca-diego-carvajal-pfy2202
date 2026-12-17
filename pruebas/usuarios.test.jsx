@@ -4,15 +4,31 @@ import { graphql, http, HttpResponse } from 'msw';
 import { servidor } from './servidor.js';
 import { dibujarSitio } from './sitio.jsx';
 
-const nombres = () => within(screen.getByRole('table', { name: 'Usuarios de la biblioteca' })).getAllByRole('link').map((enlace) => enlace.textContent);
+// El nombre de cada usuario es el primer enlace de su fila (después vienen los libros prestados).
+const nombres = () => within(screen.getByRole('table', { name: 'Usuarios de la biblioteca' })).getAllByRole('row').slice(1)
+    .map((fila) => within(fila).getAllByRole('link')[0].textContent);
 
 describe('Listado de usuarios', () => {
-    test('P1 lista los 12 usuarios con sus libros prestados y sus atrasos', async () => {
-        dibujarSitio('/usuarios');
+    test('P1 lista los 12 usuarios junto con los libros que tienen prestados, su devolución y sus atrasos', async () => {
+        const { usuario } = dibujarSitio('/usuarios');
         expect(await screen.findByText('12 usuarios')).toBeInTheDocument();
         const agustin = screen.getByRole('row', { name: /Agustín Reyes/ });
-        expect(within(agustin).getByText('2')).toBeInTheDocument();
+        const libros = within(agustin).getByRole('list', { name: 'Libros prestados' });
+        expect(within(libros).getAllByRole('link').map((enlace) => enlace.textContent)).toEqual(['Rayuela', 'El nombre del viento']);
+        expect(within(libros).getByText('Devuelve el 30 dic 2026')).toBeInTheDocument();
+        expect(within(libros).getByText('Atrasado: debía devolverlo el 6 dic 2026')).toBeInTheDocument();
         expect(within(agustin).getByText('1 atrasado')).toBeInTheDocument();
+
+        await usuario.click(within(libros).getByRole('link', { name: 'Rayuela' }));
+        expect(await screen.findByRole('heading', { level: 1, name: 'Rayuela' })).toBeInTheDocument();
+    });
+
+    test('P1b un usuario sin préstamos vigentes lo dice en el listado', async () => {
+        servidor.use(http.get('*/api/usuarios', () => HttpResponse.json([
+            { id: 'u-nuevo', nombre: 'Persona Nueva', correo: 'nueva@correo.cl', tipo: 'Comunidad', prestamosActivos: 0, atrasados: 0, librosPrestados: [] },
+        ])));
+        dibujarSitio('/usuarios');
+        expect(await screen.findByText('Sin libros prestados')).toBeInTheDocument();
     });
 
     test('P2 buscar sin tildes encuentra al usuario y el texto queda en Redux', async () => {

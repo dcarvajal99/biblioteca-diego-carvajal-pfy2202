@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import istanbul from 'vite-plugin-istanbul';
+import { createInstrumenter } from 'istanbul-lib-instrument';
 import { PAGINAS_PUBLICADAS } from './src/rutas/paginasPublicadas.js';
 
 const BASE = '/biblioteca-diego-carvajal-pfy2202/';
@@ -28,6 +28,31 @@ function copiarRutas() {
     };
 }
 
+// Cobertura de las pruebas E2E: en la compilación para Cypress (modo e2e) cada archivo de src/
+// (salvo el backend simulado) se instrumenta con istanbul antes de transformar el JSX, sobre el
+// código fuente original. El navegador va anotando en window.__coverage__ qué instrucciones,
+// ramas y funciones se ejecutan, y @cypress/code-coverage lo junta después de cada prueba.
+function instrumentarCobertura() {
+    const instrumentador = createInstrumenter({
+        coverageGlobalScope: 'globalThis',
+        coverageGlobalScopeFunc: false,
+        esModules: true,
+        produceSourceMap: true,
+        parserPlugins: ['jsx'],
+    });
+    return {
+        name: 'instrumentar-cobertura',
+        apply: 'build',
+        enforce: 'pre',
+        transform(codigo, id) {
+            const archivo = id.split('?')[0];
+            if (!/\/src\/.+\.jsx?$/.test(archivo) || archivo.includes('/src/mocks/')) return null;
+            const instrumentado = instrumentador.instrumentSync(codigo, archivo);
+            return { code: instrumentado, map: instrumentador.lastSourceMap() };
+        },
+    };
+}
+
 export default defineConfig(({ mode }) => ({
     // GitHub Pages publica el repositorio en esta subcarpeta; main.jsx usa la misma base para React Router.
     base: BASE,
@@ -35,10 +60,9 @@ export default defineConfig(({ mode }) => ({
         react(),
         tailwindcss(),
         copiarRutas(),
-        // Solo en la compilación para Cypress (npm run build:e2e, modo e2e): istanbul instrumenta el
-        // código de src/ para medir qué partes recorren las pruebas E2E (cobertura E2E). La versión
+        // Solo en la compilación para Cypress (npm run build:e2e): mide la cobertura E2E. La versión
         // publicada no lleva esa instrumentación (scripts/revisar-publicacion.js lo comprueba).
-        mode === 'e2e' && istanbul({ include: 'src/**/*', exclude: ['node_modules', 'src/mocks/**'], extension: ['.js', '.jsx'], forceBuildInstrument: true }),
+        mode === 'e2e' && instrumentarCobertura(),
     ],
     // El archivo principal (React, Redux Toolkit, Apollo Client y la librería graphql, unos 740 kB sin
     // comprimir) y MSW con el esquema simulado son los dos archivos grandes; se aceptan sin advertencia.

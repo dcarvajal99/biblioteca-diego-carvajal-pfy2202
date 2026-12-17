@@ -2,7 +2,7 @@
 
 Casos que cubren las pruebas automáticas de Lecturas para Todos. Cada prueba lleva su código al inicio del nombre (por ejemplo, `L4`), así un fallo en la consola se ubica en esta tabla. Ninguna prueba depende del reloj: esperan lo que aparece en pantalla (`findBy`, `waitFor`) o usan temporizadores simulados, y los datos simulados están fechados al 16 de diciembre de 2026.
 
-Total: **86 pruebas de Jest** en 11 archivos y **9 pruebas E2E** de Cypress.
+Total: **88 pruebas de Jest** en 11 archivos y **9 pruebas E2E** de Cypress.
 
 ## B · Datos del backend simulado (`pruebas/datos.test.js`)
 
@@ -27,7 +27,7 @@ Consistencia de los datos de los que depende todo el sitio.
 | R3 | Cada libro trae título, autor, ISBN y sus copias prestadas y disponibles |
 | R4 | Sin género responde 400 y con un género inexistente 404, ambos con un mensaje |
 | R5 | GET /api/libros/:id entrega la ficha con sus copias, o 404 si no existe |
-| R6 | GET /api/usuarios entrega cada usuario con sus préstamos vigentes y atrasados |
+| R6 | GET /api/usuarios entrega cada usuario con los libros que tiene prestados y sus atrasos |
 
 ## G · API GraphQL (`pruebas/graphql.test.js`)
 
@@ -41,7 +41,8 @@ Esquema GraphQL simulado y cliente de Apollo.
 | G4 | Un préstamo lleva a su libro y a su usuario |
 | G5 | Un libro, usuario o género inexistente es un error con el código NOT_FOUND |
 | G6 | Una consulta mal escrita la rechaza el esquema |
-| G7 | Las consultas de la aplicación son válidas y Apollo las resuelve |
+| G7 | REST y GraphQL entregan las mismas copias de cada libro (los dos leen los mismos datos) |
+| G8 | Las consultas de la aplicación son válidas y Apollo las resuelve |
 
 ## E · Errores de las dos APIs (`pruebas/errores.test.js`)
 
@@ -131,7 +132,8 @@ Páginas completas con RTL y MSW.
 
 | Caso | Comportamiento esperado |
 |---|---|
-| P1 | Lista los 12 usuarios con sus libros prestados y sus atrasos |
+| P1 | Lista los 12 usuarios junto con los libros que tienen prestados, su devolución y sus atrasos |
+| P1b | Un usuario sin préstamos vigentes lo dice en el listado |
 | P2 | Buscar sin tildes encuentra al usuario y el texto queda en Redux |
 | P3 | El filtro «Con atrasos» deja a los 4 usuarios con préstamos vencidos |
 | P4 | Sin coincidencias lo dice y «Limpiar la búsqueda» vuelve a mostrar a todos |
@@ -157,7 +159,7 @@ Menú, foco, título, 404, carga y errores.
 
 ## X · Pruebas E2E con Cypress (`cypress/e2e/`)
 
-Recorren el sitio compilado en un navegador real. Las APIs las responde el Service Worker de MSW del propio sitio, y el código va instrumentado con istanbul para medir la cobertura E2E.
+Recorren el sitio compilado en un navegador real. Las APIs las responde el Service Worker de MSW del propio sitio, y el código fuente va instrumentado con istanbul para medir la cobertura E2E.
 
 | Caso | Archivo | Flujo |
 |---|---|---|
@@ -165,8 +167,8 @@ Recorren el sitio compilado en un navegador real. Las APIs las responde el Servi
 | X2 | `1-catalogo.cy.js` | Ordenar por disponibles y dejar solo los libros con copias disponibles |
 | X3 | `2-libro.cy.js` | Abrir un libro desde el catálogo: ficha, préstamos vigentes, historial y paso a la ficha de un usuario |
 | X4 | `2-libro.cy.js` | Un libro inexistente muestra el aviso sin «Reintentar» y vuelve al catálogo |
-| X5 | `3-usuarios.cy.js` | Filtrar usuarios con atrasos y abrir uno: libros con título, autor, ISBN, fechas y estado |
+| X5 | `3-usuarios.cy.js` | Filtrar usuarios con atrasos (con sus libros prestados) y abrir uno: libros con título, autor, ISBN, fechas y estado |
 | X6 | `3-usuarios.cy.js` | Buscar sin tildes; la búsqueda (en Redux) se conserva al volver desde la ficha |
 | X7 | `3-usuarios.cy.js` | Un usuario inexistente muestra el aviso y vuelve al listado |
 | X8 | `4-navegacion.cy.js` | El menú navega entre catálogo y usuarios; recargar una ruta interna no la pierde |
-| X9 | `4-navegacion.cy.js` | Una dirección inexistente ofrece volver; en un teléfono el catálogo se ve en una columna sin desborde |
+| X9 | `4-navegacion.cy.js` | Una dirección inexistente ofrece volver; en un teléfono el catálogo y los usuarios caben sin desborde |

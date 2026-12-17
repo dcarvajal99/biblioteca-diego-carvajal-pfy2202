@@ -46,10 +46,16 @@ describe('API REST de la biblioteca', () => {
         expect(await pedir('libros/no-existe')).toEqual({ estado: 404, cuerpo: { mensaje: 'No existe el libro «no-existe».' } });
     });
 
-    test('R6 GET /api/usuarios entrega cada usuario con sus préstamos vigentes y atrasados', async () => {
+    test('R6 GET /api/usuarios entrega cada usuario con los libros que tiene prestados y sus atrasos', async () => {
         const { cuerpo } = await pedir('usuarios');
         expect(cuerpo).toHaveLength(12);
-        expect(cuerpo.find((usuario) => usuario.id === 'u-agustin-reyes')).toMatchObject({ nombre: 'Agustín Reyes', prestamosActivos: 2, atrasados: 1 });
+        expect(cuerpo.find((usuario) => usuario.id === 'u-agustin-reyes')).toMatchObject({
+            nombre: 'Agustín Reyes', prestamosActivos: 2, atrasados: 1,
+            librosPrestados: [
+                { id: 'rayuela', titulo: 'Rayuela', fechaDevolucion: '2026-12-30', atrasado: false },
+                { id: 'el-nombre-del-viento', titulo: 'El nombre del viento', fechaDevolucion: '2026-12-06', atrasado: true },
+            ],
+        });
         expect(cuerpo.find((usuario) => usuario.id === 'u-martina-fuentes')).toMatchObject({ prestamosActivos: 2, atrasados: 0 });
     });
 });
