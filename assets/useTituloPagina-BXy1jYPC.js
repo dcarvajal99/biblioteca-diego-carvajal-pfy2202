@@ -1,0 +1,1 @@
+import{at as e,ot as t}from"./index-D8nVxQt6.js";var n=t(e(),1);function r(e){(0,n.useEffect)(()=>{document.title=e+` | Lecturas para Todos`},[e])}export{r as t};
