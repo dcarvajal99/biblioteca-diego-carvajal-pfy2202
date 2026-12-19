@@ -1,5 +1,5 @@
 import { copyFileSync, mkdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -7,6 +7,8 @@ import { createInstrumenter } from 'istanbul-lib-instrument';
 import { PAGINAS_PUBLICADAS } from './src/rutas/paginasPublicadas.js';
 
 const BASE = '/biblioteca-diego-carvajal-pfy2202/';
+// Carpeta del código fuente, con su barra final (lo que mide la cobertura E2E).
+const FUENTES = resolve('src') + '/';
 
 // GitHub Pages no conoce las rutas de React Router: al recargar /usuarios busca un archivo con ese
 // nombre. Para cada página de PAGINAS_PUBLICADAS se copia index.html como <ruta>.html, que Pages
@@ -45,8 +47,9 @@ function instrumentarCobertura() {
         apply: 'build',
         enforce: 'pre',
         transform(codigo, id) {
+            // Solo el código del proyecto: algunas dependencias también tienen una carpeta src/.
             const archivo = id.split('?')[0];
-            if (!/\/src\/.+\.jsx?$/.test(archivo) || archivo.includes('/src/mocks/')) return null;
+            if (!archivo.startsWith(FUENTES) || !/\.jsx?$/.test(archivo) || archivo.startsWith(FUENTES + 'mocks/')) return null;
             const instrumentado = instrumentador.instrumentSync(codigo, archivo);
             return { code: instrumentado, map: instrumentador.lastSourceMap() };
         },

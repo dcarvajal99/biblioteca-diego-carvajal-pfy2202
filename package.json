@@ -13,7 +13,7 @@
     "test:cobertura": "jest --coverage",
     "e2e:servidor": "npm run build:e2e && vite preview --mode e2e --outDir dist-e2e --port 4186 --strictPort",
     "e2e:abrir": "cypress open",
-    "test:e2e": "start-server-and-test e2e:servidor http://localhost:4186/biblioteca-diego-carvajal-pfy2202/ \"cypress run\" && nyc report && nyc check-coverage",
+    "test:e2e": "node -e \"require('fs').rmSync('.nyc_output',{recursive:true,force:true})\" && start-server-and-test e2e:servidor http://localhost:4186/biblioteca-diego-carvajal-pfy2202/ \"cypress run\" && nyc report && nyc check-coverage",
     "revisar": "npm run lint && npm run test:cobertura && npm run test:e2e",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d dist -m \"Publica el sistema de préstamos de la biblioteca\" -u \"dcarvajal99 <eldiiewho@gmail.com>\""
